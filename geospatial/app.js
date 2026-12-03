@@ -17,18 +17,36 @@ function renderVectors(){renderInfrastructure();const g=$('vectors');g.replaceCh
 function select(r,name){selected=r;$('selected').textContent=name;$('selection').replaceChildren();const p=drawPath($('selection'),r,true,'#f5e4a0','#f5e4a0',2);p.setAttribute('fill-opacity','.08');p.setAttribute('pointer-events','none');report()}
 function report(){const s=stats(d,selected,assets.landcover,assets.dem,assets.slope),div=$('stats'),f=v=>v.toLocaleString(undefined,{maximumFractionDigits:2});div.replaceChildren();const t=document.createElement('table');const row=(a,b)=>{const r=t.insertRow();r.insertCell().textContent=a;r.insertCell().textContent=b};row('Area in domain (cell-centre)',f(s.area/1e6)+' km²');row('Land-cover coverage',assets.landcover&&s.count?f(100*s.valid/s.count)+'%':'Unavailable');row('Elevation range',s.nz?f(s.min)+'–'+f(s.max)+' m':'Unavailable');row('Mean slope',s.ns?f(s.meanSlope)+'°':'Unavailable');row('Elevation / slope valid cells',s.nz+' / '+s.ns+' of '+s.count);if(assets.landcover)for(const [k,[n]]of Object.entries(classes)){const a=Number(k)===255?s.count-s.valid:s.classes[k]||0;row(n,f(a*d.resolution**2/10000)+' ha')}div.append(t);const p=document.createElement('small');p.textContent='Cell-centre approximation, clipped to domain. Missing data excluded from terrain summaries. No inferred fuel properties.';div.append(p)}
 function renderRaster(){const ctx=$('canvas').getContext('2d'),im=ctx.createImageData(d.width,d.height),key=$('raster').value,a=assets[key],n=d.width*d.height;for(let i=0;i<n;i++){let rgb=[48,57,56];if(a&&key==='landcover'){const c=(classes[a[i]]||classes[255])[1];rgb=[1,3,5].map(j=>parseInt(c.slice(j,j+2),16))}else if(a&&Number.isFinite(a[i])){const v=Math.max(0,Math.min(1,key==='dem'?(a[i]-400)/650:key==='slope'?a[i]/45:a[i]/360));rgb=[Math.round(60+155*v),Math.round(90+115*v),Math.round(65+115*v)]}im.data.set([...rgb,255],i*4)}ctx.putImageData(im,0,0);$('legend').replaceChildren();if(!a){const p=document.createElement('span');p.textContent=key==='landcover'?'Land cover not prepared. Run --dea 2024.':'Terrain not prepared. Run --terrain and reload layers.';$('legend').append(p);return}const values=key==='landcover'?Object.values(classes):[[key==='dem'?'400 m or lower':key==='slope'?'0°':'0° north','#3c5a41'],[key==='dem'?'1050 m or higher':key==='slope'?'45° or higher':'360° north','#d7cdc4'],['Unknown','#303938']];for(const [name,color]of values){const s=document.createElement('span'),i=document.createElement('i');i.style.background=color;s.append(i,document.createTextNode(name));$('legend').append(s)}}
-async function json(url,params){const u=new URL(url,location.href);for(const[k,v]of Object.entries(params||{}))u.searchParams.set(k,v);const r=await fetch(u,{signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(j.error)throw Error(j.error.message||'ArcGIS error');return j}
+async function json(url,params,post=false){
+ const u=new URL(url,location.href),form=new URLSearchParams();
+ for(const[k,v]of Object.entries(params||{}))(post?form:u.searchParams).set(k,v);
+ for(let attempt=0;attempt<3;attempt++){
+   try{
+     const r=await fetch(u,{...(post?{method:'POST',body:form}:{}),signal:AbortSignal.timeout(45000)});
+     if(!r.ok)throw Object.assign(Error('HTTP '+r.status),{status:r.status});
+     const j=await r.json();
+     if(j.error)throw Object.assign(Error(j.error.message||'ArcGIS error'),{status:j.error.code||400});
+     return j;
+   }catch(e){
+     if(attempt===2||!(e.name==='TimeoutError'||e instanceof TypeError||[408,429,500,502,503,504].includes(e.status)))throw e;
+     await new Promise(resolve=>setTimeout(resolve,1000*2**attempt));
+   }
+ }
+}
 async function live(s,token){
  const url=cat.vector_base+s.service,m=await json(url,{f:'json'}),q=url+'/query',oid=m.objectIdField||m.objectIdFieldName||m.fields?.find(f=>f.type==='esriFieldTypeOID')?.name;
  if(!oid)throw Error('Missing object ID field');
  const {objectIds:ids}=await json(q,{f:'json',where:'1=1',geometry:d.bounds.join(','),geometryType:'esriGeometryEnvelope',inSR:d.wkid,spatialRel:'esriSpatialRelIntersects',returnIdsOnly:true});
  if(ids===null)return [];if(!Array.isArray(ids))throw Error('Missing ID list');
  const unique=[...new Set(ids)];if(unique.length!==ids.length)throw Error('Duplicate IDs in service response');
- const out=[],batch=Math.min(500,m.maxRecordCount||500);
+ const out=[],batch=Math.max(1,Math.min(200,m.maxRecordCount||200));
  async function getChunk(chunk){
    if(token!==epoch)throw Error('Superseded by reload');
-   const j=await json(q,{f:'json',objectIds:chunk.join(','),outFields:[oid,s.fields].filter(Boolean).join(','),outSR:d.wkid,returnGeometry:true,returnTrueCurves:false});
-   if(j.exceededTransferLimit&&chunk.length>1){const mid=Math.floor(chunk.length/2);return [...await getChunk(chunk.slice(0,mid)),...await getChunk(chunk.slice(mid))]}
+   const params={f:'json',objectIds:chunk.join(','),outFields:[oid,s.fields].filter(Boolean).join(','),outSR:d.wkid,returnGeometry:true,returnTrueCurves:false};
+   const split=async()=>{const mid=Math.floor(chunk.length/2);return [...await getChunk(chunk.slice(0,mid)),...await getChunk(chunk.slice(mid))]};
+   let j;
+   try{try{j=await json(q,params,true)}catch(e){if(![400,403,404,405,413,414,415,501].includes(e.status)&&!(e instanceof TypeError))throw e;if(chunk.length>50)return split();j=await json(q,params)}}catch(e){if(chunk.length>1&&[400,404,413,414,500,502,504].includes(e.status))return split();throw e}
+   if((j.exceededTransferLimit||j.features?.length!==chunk.length)&&chunk.length>1)return split();
    if(![j.spatialReference?.wkid,j.spatialReference?.latestWkid].includes(d.wkid))throw Error('Unexpected CRS');
    if(j.exceededTransferLimit||j.features?.length!==chunk.length)throw Error('Incomplete query');
    const expected=new Set(chunk);if(new Set(j.features.map(f=>f.attributes?.[oid])).size!==chunk.length||j.features.some(f=>!expected.has(f.attributes?.[oid])))throw Error('Unexpected feature IDs');

@@ -29,3 +29,42 @@ def test_outside_coverage_rejected(tmp_path):
     f=tmp_path/'outside.tif'
     with rasterio.open(f,'w',driver='GTiff',height=2,width=2,count=1,dtype='uint8',crs=p.D['crs'],transform=rasterio.transform.from_origin(0,0,30,30),nodata=255) as s:s.write(np.full((2,2),112,dtype='uint8'),1)
     with pytest.raises(ValueError,match='No valid raster'):p.align(f,True)
+
+
+def test_arc_geometry_posts_form_data():
+    from unittest.mock import Mock
+    session=Mock()
+    session.post.return_value.ok=True
+    session.post.return_value.json.return_value={'features':[]}
+    assert p.arc(session,'https://example.invalid/query',{'objectIds':'1,2'},post=True)=={'features':[]}
+    session.post.assert_called_once_with('https://example.invalid/query',data={'objectIds':'1,2'},timeout=90)
+    session.get.assert_not_called()
+
+def test_geometry_batches_split_on_transfer_limit(monkeypatch):
+    calls=[]
+    def fake_arc(session,url,params,post=False):
+        ids=list(map(int,params['objectIds'].split(',')))
+        calls.append((ids,post))
+        if len(ids)>2:
+            return {'exceededTransferLimit':True}
+        return {'spatialReference':{'wkid':7855},'features':[{'attributes':{'OBJECTID':i}} for i in ids]}
+    monkeypatch.setattr(p,'arc',fake_arc)
+    rows=p.feature_batch(None,'query',[1,2,3,4],'OBJECTID','')
+    assert [r['attributes']['OBJECTID'] for r in rows]==[1,2,3,4]
+    assert calls==[([1,2,3,4],True),([1,2],True),([3,4],True)]
+
+def test_post_failure_falls_back_to_short_get(monkeypatch):
+    calls=[]
+    def fake_arc(session,url,params,post=False):
+        calls.append(post)
+        if post: raise p.ArcError(404,'Not Found')
+        return {'spatialReference':{'wkid':7855},'features':[{'attributes':{'OBJECTID':1}}]}
+    monkeypatch.setattr(p,'arc',fake_arc)
+    assert len(p.feature_batch(None,'query',[1],'OBJECTID',''))==1
+    assert calls==[True,False]
+
+def test_vector_batch_rejects_wrong_id(monkeypatch):
+    import pytest
+    monkeypatch.setattr(p,'arc',lambda *a,**kw:{'spatialReference':{'wkid':7855},'features':[{'attributes':{'OBJECTID':99}}]})
+    with pytest.raises(ValueError,match='Unexpected or duplicate'):
+        p.feature_batch(None,'query',[1],'OBJECTID','')

@@ -1,5 +1,5 @@
 """Prepare aligned real spatial inputs; no synthetic fallback."""
-import argparse, datetime, hashlib, json, sys
+import argparse, datetime, hashlib, json, sys, time
 from urllib.parse import urljoin
 from pathlib import Path
 import numpy as np
@@ -48,10 +48,64 @@ def write_layer(out,name,data,meta,layers):
     valid=data!=255 if name=='landcover' else np.isfinite(data)
     layers[name]={**meta,'file':fn,'sha256':sha,'valid_cells':int(valid.sum()),'total_cells':int(data.size),'dtype':'uint8' if name=='landcover' else 'float32 little-endian'}
 
-def arc(session,url,params):
-    r=session.get(url,params=params,timeout=90); r.raise_for_status(); j=r.json()
-    if 'error' in j: raise RuntimeError(j['error'])
-    return j
+class ArcError(RuntimeError):
+    def __init__(self, status, message):
+        self.status = status
+        super().__init__(f"ArcGIS {status}: {message}")
+
+def arc(session, url, params, post=False):
+    # Geometry queries are read-only even when encoded as POST.
+    # Keep object ID lists out of the URL to avoid proxy/server length limits.
+    for attempt in range(3):
+        try:
+            r = (session.post(url, data=params, timeout=90) if post
+                 else session.get(url, params=params, timeout=90))
+            if not r.ok:
+                raise ArcError(r.status_code, r.reason)
+            j = r.json()
+            if 'error' in j:
+                e = j['error']
+                raise ArcError(e.get('code', 400), e.get('message', 'Query failed'))
+            return j
+        except (requests.Timeout, requests.ConnectionError, ArcError) as e:
+            transient = not isinstance(e, ArcError) or e.status in (408, 429, 500, 502, 503, 504)
+            if not transient or attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
+
+def feature_batch(session, q, chunk, oid, fields):
+    params = {'f':'json','objectIds':','.join(map(str,chunk)),
+              'outFields':','.join(filter(None,[oid,fields])),
+              'outSR':D['wkid'],'returnGeometry':'true','returnTrueCurves':'false'}
+    def split():
+        mid = len(chunk)//2
+        return (feature_batch(session,q,chunk[:mid],oid,fields) +
+                feature_batch(session,q,chunk[mid:],oid,fields))
+    try:
+        try:
+            j = arc(session,q,params,post=True)
+        except ArcError as e:
+            # Some proxies reject POST; small GET requests remain compatible.
+            if e.status not in (400, 403, 404, 405, 413, 414, 415, 501):
+                raise
+            if len(chunk)>50:
+                return split()
+            j = arc(session,q,params)
+    except ArcError as e:
+        if len(chunk)>1 and e.status in (400, 404, 413, 414, 500, 502, 504):
+            return split()
+        raise
+    rows = j.get('features')
+    if j.get('exceededTransferLimit') or not isinstance(rows,list) or len(rows)!=len(chunk):
+        if len(chunk)>1:
+            return split()
+        raise ValueError('Incomplete vector query for ID '+str(chunk[0]))
+    sr = j.get('spatialReference',{})
+    if D['wkid'] not in (sr.get('wkid'),sr.get('latestWkid')):
+        raise ValueError('Unexpected output CRS')
+    if {f['attributes'][oid] for f in rows}!=set(chunk):
+        raise ValueError('Unexpected or duplicate feature IDs')
+    return rows
 
 def existing_layers(out):
     path=out/'manifest.json'
@@ -115,15 +169,15 @@ def acquire(out,wanted):
             url=CAT['vector_base']+s['service']; m=arc(session,url,{'f':'json'}); q=url+'/query'
             oid=m.get('objectIdField') or m.get('objectIdFieldName') or next(f['name'] for f in m['fields'] if f['type']=='esriFieldTypeOID')
             ids=arc(session,q,{'f':'json','where':'1=1','geometry':','.join(map(str,D['bounds'])),'geometryType':'esriGeometryEnvelope','inSR':D['wkid'],'spatialRel':'esriSpatialRelIntersects','returnIdsOnly':'true'})['objectIds']
-            ids=ids or []; result=[]; batch=min(500,m.get('maxRecordCount',500))
+            if ids is None: ids=[]
+            if not isinstance(ids,list) or len(set(ids))!=len(ids):
+                raise ValueError('Invalid or duplicate feature ID list for '+s['id'])
+            result=[]; batch=max(1,min(200,m.get('maxRecordCount') or 200))
+            print(s['id'],len(ids),'features requested; downloading in POST batches',flush=True)
             for i in range(0,len(ids),batch):
-                chunk=ids[i:i+batch]; j=arc(session,q,{'f':'json','objectIds':','.join(map(str,chunk)),'outFields':','.join(filter(None,[oid,s['fields']])),'outSR':D['wkid'],'returnGeometry':'true','returnTrueCurves':'false'})
-                sr=j.get('spatialReference',{})
-                if D['wkid'] not in (sr.get('wkid'),sr.get('latestWkid')): raise ValueError('Unexpected output CRS')
-                if j.get('exceededTransferLimit') or len(j['features'])!=len(chunk): raise ValueError('Incomplete vector query')
-                if {f['attributes'][oid] for f in j['features']}!=set(chunk): raise ValueError('Unexpected or duplicate feature IDs')
-                result.extend(j['features'])
-                print(s['id'],min(i+batch,len(ids)),'/',len(ids),flush=True)
+                chunk=ids[i:i+batch]
+                result.extend(feature_batch(session,q,chunk,oid,s['fields']))
+                print(s['id'],len(result),'/',len(ids),flush=True)
             payload={'wkid':D['wkid'],'bounds':D['bounds'],'source':{**CAT['vector_common'],**s,'url':url},'accessed_utc':utc(),'features':result}
             dest=out/(s['id']+'.json'); tmp=dest.with_suffix('.tmp'); tmp.write_text(json.dumps(payload,separators=(',',':'))); tmp.replace(dest)
             print(s['id'],len(result),'features')
