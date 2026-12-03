@@ -1,5 +1,6 @@
 """Prepare aligned real spatial inputs; no synthetic fallback."""
 import argparse, datetime, hashlib, json, sys
+from urllib.parse import urljoin
 from pathlib import Path
 import numpy as np
 import rasterio
@@ -13,19 +14,19 @@ CAT=json.loads((ROOT/'data/phase2-manifest.json').read_text())
 D=CAT['domain']; SHAPE=(D['height'],D['width']); TRANSFORM=from_origin(D['bounds'][0],D['bounds'][3],D['resolution'],D['resolution'])
 CODES=[111,112,124,215,216,220,255]
 def utc(): return datetime.datetime.now(datetime.timezone.utc).isoformat()
-def align(source,categorical):
+def align(source,categorical,documented_nodata=None):
     dtype,nodata=('uint8',255) if categorical else ('float32',np.nan)
     dest=np.full(SHAPE,nodata,dtype=dtype)
     with rasterio.open(source) as src:
         if src.crs is None: raise ValueError('Missing source CRS')
         if categorical and src.dtypes[0]!='uint8': raise ValueError('Expected DEA Level 3 uint8')
-        if src.nodata is None and not categorical: raise ValueError('DEM must have explicit NoData metadata; define it from source documentation before ingestion')
+        if src.nodata is None and not categorical and documented_nodata is None: raise ValueError('DEM must have explicit NoData metadata; define it from source documentation before ingestion')
         # Read only the aligned study window from remote COGs. Respect source masks.
         with WarpedVRT(src,crs=D['crs'],transform=TRANSFORM,width=D['width'],height=D['height'],
-                       dtype=dtype,src_nodata=src.nodata if src.nodata is not None else 255,
+                       dtype=dtype,src_nodata=src.nodata if src.nodata is not None else (255 if categorical else documented_nodata),
                        nodata=nodata,resampling=Resampling.nearest if categorical else Resampling.bilinear) as vrt:
             dest=vrt.read(1,masked=True).filled(nodata)
-        meta={'source':str(source),'source_crs':src.crs.to_string(),'source_resolution':list(src.res),'source_bounds':list(src.bounds),'source_nodata':str(src.nodata),'accessed_utc':utc(),'resampling':'nearest' if categorical else 'bilinear'}
+        meta={'source':str(source),'source_crs':src.crs.to_string(),'source_resolution':list(src.res),'source_bounds':list(src.bounds),'source_nodata':str(src.nodata if src.nodata is not None else documented_nodata),'accessed_utc':utc(),'resampling':'nearest' if categorical else 'bilinear'}
     if categorical and np.setdiff1d(np.unique(dest),CODES).size: raise ValueError('Unexpected DEA Level 3 classes')
     if not categorical: dest[~np.isfinite(dest)]=np.nan
     if not np.any(dest!=255 if categorical else np.isfinite(dest)): raise ValueError("No valid raster cells in study area; check source coverage")
@@ -65,6 +66,48 @@ def dea_url(year):
     period=f'{year}--P1Y'
     return f'https://data.dea.ga.gov.au/derivative/{product}/2-0-0/continental_mosaics/{period}/{product}_mosaic_{period}_level3.tif'
 
+def acquire_terrain():
+    """Discover numeric GA DEM assets via DEA STAC; align all intersecting tiles.
+    No rendered map imagery or made-up elevations.
+    """
+    endpoint='https://explorer.dea.ga.gov.au/stac/search'
+    corners=D['corners_lonlat']
+    bbox=[min(p[0] for p in corners)-0.01,min(p[1] for p in corners)-0.01,
+          max(p[0] for p in corners)+0.01,max(p[1] for p in corners)+0.01]
+    params={'collections':'ga_srtm_dem1sv1_0','bbox':','.join(map(str,bbox)),'limit':100}
+    items=[]; seen=set(); url=endpoint
+    with requests.Session() as session:
+        while url:
+            response=session.get(url,params=params,timeout=90);response.raise_for_status()
+            if response.url in seen: raise ValueError('STAC pagination loop')
+            seen.add(response.url); page=response.json()
+            if not isinstance(page.get('features'),list): raise ValueError('Invalid STAC response')
+            items.extend(page['features'])
+            nxt=next((l for l in page.get('links',[]) if l.get('rel')=='next'),None)
+            if nxt and nxt.get('method','GET').upper()!='GET': raise ValueError('Unsupported STAC pagination method')
+            url=urljoin(response.url,nxt['href']) if nxt else None;params=None
+    assets={}
+    for item in items:
+        href=item.get('assets',{}).get('dem',{}).get('href')
+        if href:
+            href=href.replace('s3://dea-public-data/','https://data.dea.ga.gov.au/')
+            if not href.startswith('https://'): raise ValueError('Unsupported DEM asset URI: '+href)
+            assets[href]=item.get('id')
+    if not assets: raise ValueError('DEA STAC returned no numeric dem assets for this domain')
+    merged=np.full(SHAPE,np.nan,dtype='float32'); sources=[]
+    for href,item_id in sorted(assets.items()):
+        print('Aligning GA DEM',item_id,flush=True)
+        try:
+            tile,meta=align(href,False,documented_nodata=float(np.finfo(np.float32).min))
+        except ValueError as e:
+            if str(e).startswith('No valid raster cells'): continue
+            raise
+        fill=np.isfinite(tile)&~np.isfinite(merged);merged[fill]=tile[fill]
+        sources.append({**meta,'item_id':item_id,'filled_cells':int(fill.sum())})
+    if not np.isfinite(merged).any(): raise ValueError('No valid DEM coverage')
+    if not np.isfinite(merged).all(): print('Warning: partial DEM coverage; unknown cells retained',file=sys.stderr)
+    return merged,{'publisher':'Geoscience Australia','url':'https://knowledge.dea.ga.gov.au/data/external-data/ga-srtm-1-second-dem/','version':'SRTM 1 second DEM v1.0 (dem band)','licence':'CC BY 4.0','vertical_datum':'EGM96 (GA product documentation)','units':'m','source_items':sources,'accessed_utc':utc(),'method':'STAC discovery; align numeric tiles to grid; first valid pixel in sorted URL order','limitations':'SRTM acquired February 2000; tile-edge interpolation and terrain uncertainty remain'}
+
 def acquire(out,wanted):
     with requests.Session() as session:
         for s in CAT['vectors']:
@@ -72,9 +115,9 @@ def acquire(out,wanted):
             url=CAT['vector_base']+s['service']; m=arc(session,url,{'f':'json'}); q=url+'/query'
             oid=m.get('objectIdField') or m.get('objectIdFieldName') or next(f['name'] for f in m['fields'] if f['type']=='esriFieldTypeOID')
             ids=arc(session,q,{'f':'json','where':'1=1','geometry':','.join(map(str,D['bounds'])),'geometryType':'esriGeometryEnvelope','inSR':D['wkid'],'spatialRel':'esriSpatialRelIntersects','returnIdsOnly':'true'})['objectIds']
-            ids=ids or []; result=[]; batch=min(100,m.get('maxRecordCount',100))
+            ids=ids or []; result=[]; batch=min(500,m.get('maxRecordCount',500))
             for i in range(0,len(ids),batch):
-                chunk=ids[i:i+batch]; j=arc(session,q,{'f':'json','objectIds':','.join(map(str,chunk)),'outFields':','.join(filter(None,[oid,s['fields']])),'outSR':D['wkid'],'returnGeometry':'true'})
+                chunk=ids[i:i+batch]; j=arc(session,q,{'f':'json','objectIds':','.join(map(str,chunk)),'outFields':','.join(filter(None,[oid,s['fields']])),'outSR':D['wkid'],'returnGeometry':'true','returnTrueCurves':'false'})
                 sr=j.get('spatialReference',{})
                 if D['wkid'] not in (sr.get('wkid'),sr.get('latestWkid')): raise ValueError('Unexpected output CRS')
                 if j.get('exceededTransferLimit') or len(j['features'])!=len(chunk): raise ValueError('Incomplete vector query')
@@ -90,6 +133,7 @@ def main():
     p.add_argument('--landcover',help='Local or remote DEA Level 3 GeoTIFF')
     p.add_argument('--dea',type=int,metavar='YEAR',help='Stream DEA Level 3 continental COG for year')
     p.add_argument('--landcover-year',type=int,default=2024)
+    p.add_argument('--terrain',action='store_true',help='Acquire GA SRTM numeric DEM via DEA STAC; derive slope and aspect')
     p.add_argument('--dem',help='Local or remote numeric DEM GeoTIFF in metres')
     p.add_argument('--dem-metadata',type=Path)
     p.add_argument('--vectors',nargs='*',choices=[s['id'] for s in CAT['vectors']],default=[])
@@ -98,13 +142,18 @@ def main():
         if a.landcover: p.error('Use either --dea or --landcover')
         if not 1988<=a.dea<=2025: p.error('Choose a documented DEA year, 1988–2025')
         a.landcover=dea_url(a.dea);a.landcover_year=a.dea
-    if not(a.landcover or a.dem or a.vectors): p.error('Specify input raster(s) or --vectors')
+    if a.terrain and a.dem: p.error('Use either --terrain or --dem')
+    if not(a.landcover or a.dem or a.terrain or a.vectors): p.error('Specify input raster(s) or --vectors')
     if a.dem and not a.dem_metadata: p.error('--dem-metadata required')
     out=a.output;out.mkdir(parents=True,exist_ok=True);layers=existing_layers(out);changed=False
     if a.vectors: acquire(out,a.vectors)
     if a.landcover:
         changed=True
         lc,meta=align(a.landcover,True);write_layer(out,'landcover',lc,{**CAT['rasters']['landcover'],**meta,'year':a.landcover_year},layers)
+    if a.terrain:
+        changed=True
+        dem,meta=acquire_terrain();write_layer(out,'dem',dem,meta,layers)
+        for name,data in zip(['slope','aspect'],terrain(dem,D['resolution'])):write_layer(out,name,data,{'derived_from':'dem','units':'degrees','method':'central differences; edges unknown'},layers)
     if a.dem:
         changed=True
         sm=json.loads(a.dem_metadata.read_text())

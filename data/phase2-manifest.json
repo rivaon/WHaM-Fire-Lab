@@ -105,13 +105,15 @@
       "limitations": "Annual satellite-derived classification, not fuel. Confirm actual observation interval."
     },
     "dem": {
-      "publisher": "Geoscience Australia (candidate)",
+      "publisher": "Geoscience Australia",
       "url": "https://knowledge.dea.ga.gov.au/data/external-data/ga-srtm-1-second-dem/",
-      "version": "SRTM 1 second DEM v1.0 candidate",
+      "version": "SRTM 1 second DEM v1.0 (dem band)",
       "resolution": "about 30 m candidate",
       "units": "m",
-      "licence": "Confirm actual input terms",
-      "limitations": "Actual input metadata, vertical datum and vintage required."
+      "licence": "CC BY 4.0",
+      "limitations": "SRTM acquired February 2000; native approximately 1 arcsecond; source coverage verified at acquisition.",
+      "vertical_datum": "EGM96",
+      "acquisition": "python scripts/prepare_canberra.py --terrain"
     }
   },
   "pending": {

@@ -27,6 +27,10 @@ with tempfile.TemporaryDirectory() as tmp:
             page.click('#draw'); b=page.locator('#map').bounding_box();
             for px,py in [(0.2,0.2),(0.8,0.8),(0.2,0.8),(0.8,0.2)]:page.mouse.click(b['x']+b['width']*px,b['y']+b['height']*py)
             page.click('#finish');assert 'Invalid polygon' in page.locator('#messages').inner_text();page.click('#reset');assert '432 km²' in page.locator('#stats').inner_text()
+            page.click('#draw')
+            for px,py in [(0.1,0.1),(0.4,0.1),(0.4,0.4),(0.1,0.4)]:page.mouse.click(b['x']+b['width']*px,b['y']+b['height']*py)
+            assert page.locator('#selection circle').count()==4
+            page.click('#finish');assert 'Custom polygon' in page.locator('#selected').inner_text();assert '38.88 km²' in page.locator('#stats').inner_text()
             (a/'test.bin').write_bytes(bytes([220])*len(raw));page.click('#reload');page.wait_for_function("!document.querySelector('#reload').disabled && document.querySelector('#messages').innerText.includes('Checksum mismatch')")
             assert 'Unavailable' in page.locator('#stats').inner_text();assert not errors,errors
             browser.close()

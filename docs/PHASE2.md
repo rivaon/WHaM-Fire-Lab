@@ -95,3 +95,9 @@ python tests/browser_smoke.py
 ```
 
 The tests construct ephemeral synthetic fixtures; they do not ship as real inputs. The development branch remained at 13c150d810b0df877da4ebdcdcfa32155e9d17a8 when checked; the latest write attempt also returned 403. No GitHub commit was made.
+
+## Terrain and interaction repair
+
+From the development branch root, run `python scripts/prepare_canberra.py --terrain`. This discovers GA's SRTM numeric DEM assets via DEA STAC, aligns the intersecting tiles, and generates elevation, slope and aspect; it preserves existing land cover. See https://knowledge.dea.ga.gov.au/data/external-data/ga-srtm-1-second-dem/ and https://knowledge.dea.ga.gov.au/notebooks/How_to_guides/Downloading_data_with_STAC/ . Actual network acquisition is not yet verified in this environment. Review valid-cell counts and per-source metadata before using terrain scientifically.
+
+The viewer now uses an explicit SVG interaction surface and screen-to-map transform, with visible vertices; restart, finish or Escape. Transport and building footprints use a separate high-resolution canvas rather than one DOM element per feature. The live query no longer refuses layers above 60,000 features; it checks feature IDs, splits transfer-limited batches and reports progress. For reliable repeat visits, prepare caches with `python scripts/prepare_canberra.py --vectors roads buildings`. Cache acquisition is still subject to ACT service availability and coverage. No building counts or fire losses are inferred. The updated browser smoke test includes a successful polygon over a suburb as well as an invalid polygon. Live downloads and browser tests are not claimed as passed until independently executed.
