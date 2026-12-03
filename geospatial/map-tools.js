@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const by=id=>document.getElementById(id);let inspecting=false;
- function inspectMode(v){inspecting=v;by('map-inspect').setAttribute('aria-pressed',String(v));if(v){setDrawing(false);simUI.finishPlacement();by('cell-inspection').textContent='Click a map cell to inspect it.'}}
+ function inspectMode(v){inspecting=v;by('map-inspect').setAttribute('aria-pressed',String(v));if(v){if(drawing){setDrawing(false);select(selected,by('selected').textContent)}simUI.finishPlacement();by('cell-inspection').textContent='Click a map cell to inspect it.'}}
  by('map-inspect').onclick=()=>inspectMode(!inspecting);
  for(const id of ['draw','sim-place','reset','reload'])by(id).addEventListener('click',()=>inspectMode(false),true);
  by('suburb').addEventListener('change',()=>inspectMode(false),true);
