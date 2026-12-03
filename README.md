@@ -54,3 +54,7 @@ The supplied Drossel–Schwabl paper and the accessible Russo et al. paper were 
 ## Real-landscape fire experiment (development branch)
 
 See [Phase 3a model and limits](docs/PHASE3.md). The geospatial viewer now includes a deterministic, uncalibrated arrival-time baseline using prepared land cover and elevation. The original standalone experiment is unchanged.
+
+## Scientific research runner
+
+See [SCIENCE.md](docs/SCIENCE.md) for the empirical grass and dry-eucalypt forward-rate experiment, explicit fuel/weather inputs, historical mask scoring and ensemble diagnostics. The interactive baseline is unchanged. No operational use or empirical validation is claimed.
