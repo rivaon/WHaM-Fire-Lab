@@ -10,3 +10,11 @@ test('unknown fuel remains excluded',()=>{const r=S.simulate(g,lc,z,Uint8Array.f
 test('validation ignores unknown observations',()=>{const r=S.metrics([0,10,Infinity,0],[1,0,1,255],10);a.equal(r.iou,1/3);a.equal(r.dice,.5);a.equal(r.unknown,1)});
 test('ensemble frequency and explicit population counts',()=>{const e=S.ensemble([0,1],2,k=>({arrival:[0,k?0:Infinity],horizon:10}));a.deepEqual([...e.frequency],[1,.5]);a.deepEqual(e.areas,[1,2]);a.equal(S.population([0,Infinity],[10,20],10).reached,10)});
 test('missing metadata and weather chronology rejected',()=>{a.throws(()=>S.simulate(g,lc,z,fuel,{1:{model:'grass'}},w,[0]));a.throws(()=>S.checkWeather([{...w[0],start:1}],20))});
+
+test('forest phase II is disabled below one tonne per hectare',()=>{a.equal(S.vestaHead(20,8,8,.5,.3,3).p2,0)});
+test('forest moisture above 24 can be represented in a time series',()=>{const r=S.simulate(g,lc,z,fuel,{1:{model:'vesta-dry',load:10,height:.5,waf:3,source:'fixture'}},[{...w[0],moisture:30}],[0],{horizon:60});a.equal(r.reached,1)});
+test('fuel model-specific moisture overrides common moisture',()=>{const r=S.simulate(g,lc,z,fuel,classes,[{...w[0],moisture:30,grassMoisture:8}],[0],{horizon:720});close(r.arrival[1],30/S.grassHead(0,8,90))});
+test('unknown and outside selection are excluded from ensemble frequency',()=>{const r=S.simulate(g,lc,z,Uint8Array.from([1,255,1]),classes,w,[0],{horizon:720},()=>{},Uint8Array.from([1,1,0]));a.deepEqual(r.counts,{eligible:1,unknown:1,excluded:0,outside:1});a.deepEqual([...r.coverage],[1,0,0]);const e=S.ensemble([0,1],3,()=>r);a.equal(e.frequency[0],1);a.ok(Number.isNaN(e.frequency[1]));a.ok(Number.isNaN(e.frequency[2]))});
+test('invalid heat is rejected even for an ignition-only run',()=>a.throws(()=>S.simulate(g,lc,z,fuel,classes,w,[0],{horizon:1,heat:-1})));
+test('invalid observed class is rejected even outside mask',()=>a.throws(()=>S.metrics([0],[8],0,[0])));
+test('masked validation reports unknown instead of false negative',()=>{const r=S.metrics([0,Infinity],[1,1],1,[1,0]);a.equal(r.tp,1);a.equal(r.fn,0);a.equal(r.unknown,1)});

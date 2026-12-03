@@ -11,3 +11,5 @@
 .map-label{stroke-width:calc(2px * var(--marker-scale))}.map-panel #messages{max-height:140px;overflow:auto}.sidebar .sim-grid{gap:8px}@media(max-height:720px){.map-panel{position:relative;top:0}}
 
 #research-canvas{z-index:2;pointer-events:none;image-rendering:pixelated}#research-canvas[hidden]{display:none}#research-summary{max-height:300px;overflow:auto}#research-files{max-width:100%}
+
+#research-panel label{display:block;margin:8px 0}#research-panel input[type=file]{display:block;width:100%;max-width:100%;font-size:12px}#research-panel h3{margin:12px 0 6px}

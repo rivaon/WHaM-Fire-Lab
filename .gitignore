@@ -1,3 +1,7 @@
 .openai/local/
 *.zip
 node_modules/
+
+# Local scientific inputs and generated results
+/research-inputs/
+/research-output/
