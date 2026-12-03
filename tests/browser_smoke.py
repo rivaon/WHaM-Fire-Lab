@@ -25,7 +25,15 @@ with tempfile.TemporaryDirectory() as tmp:
             page.route('https://**/*',lambda route:route.abort())
             page.goto(f'http://127.0.0.1:{server.server_port}/geospatial/');page.wait_for_function("document.querySelector('#reload') && !document.querySelector('#reload').disabled && document.querySelector('#stats').innerText.includes('100%')")
             assert '432 km²' in page.locator('#stats').inner_text();page.select_option('#suburb','0');assert '216 km²' in page.locator('#stats').inner_text()
-            page.click('#draw'); b=page.locator('#map').bounding_box();
+            page.click('#map-zoom-in');assert '2.0×' in page.locator('#map-zoom-level').inner_text()
+            page.click('#draw'); b=page.locator('#map-viewport').bounding_box();
+            for px,py in [(0.1,0.1),(0.4,0.1),(0.4,0.4),(0.1,0.4)]:page.mouse.click(b['x']+b['width']*px,b['y']+b['height']*py)
+            page.click('#finish');assert '9.72 km²' in page.locator('#stats').inner_text()
+            page.click('#map-zoom-reset');assert '9.72 km²' in page.locator('#stats').inner_text()
+            page.click('#map-zoom-in');b=page.locator('#map-viewport').bounding_box()
+            page.mouse.move(b['x']+b['width']*.5,b['y']+b['height']*.5);page.mouse.down();page.mouse.move(b['x']+b['width']*.65,b['y']+b['height']*.5,steps=5);page.mouse.up()
+            assert page.evaluate('mapView.state().x')<200
+            page.click('#map-zoom-reset');page.click('#draw'); b=page.locator('#map').bounding_box();
             for px,py in [(0.2,0.2),(0.8,0.8),(0.2,0.8),(0.8,0.2)]:page.mouse.click(b['x']+b['width']*px,b['y']+b['height']*py)
             page.click('#finish');assert 'Invalid polygon' in page.locator('#messages').inner_text();page.click('#reset');assert '432 km²' in page.locator('#stats').inner_text()
             page.click('#draw')
@@ -33,9 +41,11 @@ with tempfile.TemporaryDirectory() as tmp:
             assert page.locator('#selection circle').count()==4
             page.click('#finish');assert 'Custom polygon' in page.locator('#selected').inner_text();assert '38.88 km²' in page.locator('#stats').inner_text()
             page.fill('#sim-horizon','10');page.fill('#sim-wetness','0');page.fill('#sim-windSpeed','0')
-            page.click('#sim-place');page.locator('#map').scroll_into_view_if_needed();b=page.locator('#map').bounding_box()
+            page.click('#map-zoom-in');page.click('#sim-place');page.locator('#map-viewport').scroll_into_view_if_needed();b=page.locator('#map-viewport').bounding_box()
             page.mouse.click(b['x']+b['width']*.5,b['y']+b['height']*.5)
             assert '1 ignition' in page.locator('#sim-count').inner_text()
+            marker=page.locator('#sim-ignitions circle');assert abs(float(marker.get_attribute('cx'))-400)<2 and abs(float(marker.get_attribute('cy'))-300)<2
+            page.click('#map-zoom-reset');assert '1 ignition' in page.locator('#sim-count').inner_text()
             page.click('#sim-place');page.click('#sim-run')
             page.wait_for_function("document.querySelector('#sim-status').textContent.startsWith('Computed in')")
             assert '0.45 ha reached' in page.locator('#sim-summary').inner_text()
