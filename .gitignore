@@ -1,0 +1,3 @@
+.openai/local/
+*.zip
+node_modules/

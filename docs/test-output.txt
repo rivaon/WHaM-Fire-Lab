@@ -1,0 +1,22 @@
+✔ hazard conversion composes exactly over half steps (0.859874ms)
+✔ same seed reproduces every state and fuel value (22.034342ms)
+✔ zero fuel prevents ignition and spread (0.188782ms)
+✔ fully wet targets suppress spread while source fuel is consumed (1.234514ms)
+✔ roads, water and trails never ignite (0.213859ms)
+✔ a complete trail blocks direct spread across the domain (7.449415ms)
+✔ fuel is nonnegative and conserved after many updates (5.696999ms)
+✔ wind and slope have the correct direction and moisture lowers rates (0.393278ms)
+✔ no same-step propagation beyond nearest neighbours (0.588269ms)
+✔ spotting can cross a fuel-free barrier over a seeded ensemble (70.51509ms)
+✔ forest mode exactly reproduces one synchronous rule update (0.907876ms)
+✔ forest mode has periodic edges and no spontaneous fire at f=0 (0.103034ms)
+✔ empty cells grow at p=1; burned cells remain empty until next tick (0.109644ms)
+✔ seed generator preserves 32-bit state in long runs (41.657188ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 274.011138

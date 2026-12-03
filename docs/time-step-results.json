@@ -1,0 +1,962 @@
+[
+  {
+    "preset": "forest",
+    "seed": 42,
+    "dt": 0.25,
+    "area_ha": 196.84,
+    "burning": 281,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 43,
+    "dt": 0.25,
+    "area_ha": 196.56,
+    "burning": 159,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 44,
+    "dt": 0.25,
+    "area_ha": 188.88,
+    "burning": 201,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 45,
+    "dt": 0.25,
+    "area_ha": 200.96,
+    "burning": 119,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 46,
+    "dt": 0.25,
+    "area_ha": 196.32,
+    "burning": 99,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 47,
+    "dt": 0.25,
+    "area_ha": 195.16,
+    "burning": 198,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 48,
+    "dt": 0.25,
+    "area_ha": 193.32,
+    "burning": 257,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 49,
+    "dt": 0.25,
+    "area_ha": 196.20000000000002,
+    "burning": 300,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 50,
+    "dt": 0.25,
+    "area_ha": 200,
+    "burning": 202,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 51,
+    "dt": 0.25,
+    "area_ha": 191.20000000000002,
+    "burning": 158,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 52,
+    "dt": 0.25,
+    "area_ha": 197.44,
+    "burning": 181,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 53,
+    "dt": 0.25,
+    "area_ha": 191.64000000000001,
+    "burning": 320,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 54,
+    "dt": 0.25,
+    "area_ha": 192.92000000000002,
+    "burning": 238,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 55,
+    "dt": 0.25,
+    "area_ha": 191.08,
+    "burning": 187,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 56,
+    "dt": 0.25,
+    "area_ha": 193.20000000000002,
+    "burning": 142,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 57,
+    "dt": 0.25,
+    "area_ha": 199.48000000000002,
+    "burning": 116,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 58,
+    "dt": 0.25,
+    "area_ha": 194.92000000000002,
+    "burning": 145,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 59,
+    "dt": 0.25,
+    "area_ha": 192.52,
+    "burning": 223,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 60,
+    "dt": 0.25,
+    "area_ha": 196.52,
+    "burning": 160,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 61,
+    "dt": 0.25,
+    "area_ha": 200.4,
+    "burning": 143,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 42,
+    "dt": 0.125,
+    "area_ha": 195.28,
+    "burning": 161,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 43,
+    "dt": 0.125,
+    "area_ha": 193.4,
+    "burning": 200,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 44,
+    "dt": 0.125,
+    "area_ha": 194.08,
+    "burning": 233,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 45,
+    "dt": 0.125,
+    "area_ha": 194.76,
+    "burning": 146,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 46,
+    "dt": 0.125,
+    "area_ha": 190.56,
+    "burning": 188,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 47,
+    "dt": 0.125,
+    "area_ha": 198.68,
+    "burning": 151,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 48,
+    "dt": 0.125,
+    "area_ha": 196.52,
+    "burning": 149,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 49,
+    "dt": 0.125,
+    "area_ha": 194.04,
+    "burning": 189,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 50,
+    "dt": 0.125,
+    "area_ha": 205.28,
+    "burning": 84,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 51,
+    "dt": 0.125,
+    "area_ha": 200.96,
+    "burning": 105,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 52,
+    "dt": 0.125,
+    "area_ha": 198.8,
+    "burning": 145,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 53,
+    "dt": 0.125,
+    "area_ha": 194.72,
+    "burning": 196,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 54,
+    "dt": 0.125,
+    "area_ha": 202,
+    "burning": 156,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 55,
+    "dt": 0.125,
+    "area_ha": 198.76,
+    "burning": 138,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 56,
+    "dt": 0.125,
+    "area_ha": 201.8,
+    "burning": 64,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 57,
+    "dt": 0.125,
+    "area_ha": 201.4,
+    "burning": 88,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 58,
+    "dt": 0.125,
+    "area_ha": 200.88,
+    "burning": 115,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 59,
+    "dt": 0.125,
+    "area_ha": 202.72,
+    "burning": 108,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 60,
+    "dt": 0.125,
+    "area_ha": 203.6,
+    "burning": 61,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 61,
+    "dt": 0.125,
+    "area_ha": 197.48000000000002,
+    "burning": 186,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 42,
+    "dt": 0.0625,
+    "area_ha": 201.72,
+    "burning": 115,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 43,
+    "dt": 0.0625,
+    "area_ha": 203.32,
+    "burning": 126,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 44,
+    "dt": 0.0625,
+    "area_ha": 194.88,
+    "burning": 136,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 45,
+    "dt": 0.0625,
+    "area_ha": 200.52,
+    "burning": 111,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 46,
+    "dt": 0.0625,
+    "area_ha": 193.8,
+    "burning": 210,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 47,
+    "dt": 0.0625,
+    "area_ha": 199.56,
+    "burning": 85,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 48,
+    "dt": 0.0625,
+    "area_ha": 201.48000000000002,
+    "burning": 85,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 49,
+    "dt": 0.0625,
+    "area_ha": 196.64000000000001,
+    "burning": 120,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 50,
+    "dt": 0.0625,
+    "area_ha": 201.96,
+    "burning": 66,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 51,
+    "dt": 0.0625,
+    "area_ha": 0.04,
+    "burning": 0,
+    "boundary": false
+  },
+  {
+    "preset": "forest",
+    "seed": 52,
+    "dt": 0.0625,
+    "area_ha": 203.56,
+    "burning": 63,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 53,
+    "dt": 0.0625,
+    "area_ha": 201.92000000000002,
+    "burning": 101,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 54,
+    "dt": 0.0625,
+    "area_ha": 203.96,
+    "burning": 96,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 55,
+    "dt": 0.0625,
+    "area_ha": 202.48000000000002,
+    "burning": 146,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 56,
+    "dt": 0.0625,
+    "area_ha": 198.8,
+    "burning": 106,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 57,
+    "dt": 0.0625,
+    "area_ha": 196.28,
+    "burning": 203,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 58,
+    "dt": 0.0625,
+    "area_ha": 199.76,
+    "burning": 86,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 59,
+    "dt": 0.0625,
+    "area_ha": 198.08,
+    "burning": 90,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 60,
+    "dt": 0.0625,
+    "area_ha": 201.6,
+    "burning": 73,
+    "boundary": true
+  },
+  {
+    "preset": "forest",
+    "seed": 61,
+    "dt": 0.0625,
+    "area_ha": 204.4,
+    "burning": 64,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 42,
+    "dt": 0.25,
+    "area_ha": 90.68,
+    "burning": 186,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 43,
+    "dt": 0.25,
+    "area_ha": 77.24,
+    "burning": 107,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 44,
+    "dt": 0.25,
+    "area_ha": 105.60000000000001,
+    "burning": 257,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 45,
+    "dt": 0.25,
+    "area_ha": 98.2,
+    "burning": 160,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 46,
+    "dt": 0.25,
+    "area_ha": 75.24,
+    "burning": 114,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 47,
+    "dt": 0.25,
+    "area_ha": 99.92,
+    "burning": 99,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 48,
+    "dt": 0.25,
+    "area_ha": 91,
+    "burning": 321,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 49,
+    "dt": 0.25,
+    "area_ha": 77.84,
+    "burning": 150,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 50,
+    "dt": 0.25,
+    "area_ha": 92.68,
+    "burning": 124,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 51,
+    "dt": 0.25,
+    "area_ha": 90.52,
+    "burning": 98,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 52,
+    "dt": 0.25,
+    "area_ha": 115.76,
+    "burning": 213,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 53,
+    "dt": 0.25,
+    "area_ha": 94.2,
+    "burning": 92,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 54,
+    "dt": 0.25,
+    "area_ha": 97.28,
+    "burning": 154,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 55,
+    "dt": 0.25,
+    "area_ha": 99.4,
+    "burning": 172,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 56,
+    "dt": 0.25,
+    "area_ha": 96.92,
+    "burning": 238,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 57,
+    "dt": 0.25,
+    "area_ha": 85.32000000000001,
+    "burning": 71,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 58,
+    "dt": 0.25,
+    "area_ha": 102.28,
+    "burning": 128,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 59,
+    "dt": 0.25,
+    "area_ha": 78.8,
+    "burning": 98,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 60,
+    "dt": 0.25,
+    "area_ha": 93.48,
+    "burning": 105,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 61,
+    "dt": 0.25,
+    "area_ha": 90.08,
+    "burning": 221,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 42,
+    "dt": 0.125,
+    "area_ha": 94.4,
+    "burning": 118,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 43,
+    "dt": 0.125,
+    "area_ha": 96.44,
+    "burning": 121,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 44,
+    "dt": 0.125,
+    "area_ha": 78.60000000000001,
+    "burning": 136,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 45,
+    "dt": 0.125,
+    "area_ha": 90.68,
+    "burning": 221,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 46,
+    "dt": 0.125,
+    "area_ha": 89.24,
+    "burning": 93,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 47,
+    "dt": 0.125,
+    "area_ha": 81.16,
+    "burning": 119,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 48,
+    "dt": 0.125,
+    "area_ha": 94.52,
+    "burning": 173,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 49,
+    "dt": 0.125,
+    "area_ha": 96.16,
+    "burning": 240,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 50,
+    "dt": 0.125,
+    "area_ha": 72.2,
+    "burning": 155,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 51,
+    "dt": 0.125,
+    "area_ha": 98.16,
+    "burning": 94,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 52,
+    "dt": 0.125,
+    "area_ha": 107.52,
+    "burning": 175,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 53,
+    "dt": 0.125,
+    "area_ha": 91.28,
+    "burning": 78,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 54,
+    "dt": 0.125,
+    "area_ha": 101.60000000000001,
+    "burning": 102,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 55,
+    "dt": 0.125,
+    "area_ha": 90.08,
+    "burning": 166,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 56,
+    "dt": 0.125,
+    "area_ha": 93.84,
+    "burning": 202,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 57,
+    "dt": 0.125,
+    "area_ha": 85.28,
+    "burning": 179,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 58,
+    "dt": 0.125,
+    "area_ha": 103.2,
+    "burning": 164,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 59,
+    "dt": 0.125,
+    "area_ha": 88.08,
+    "burning": 82,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 60,
+    "dt": 0.125,
+    "area_ha": 87.48,
+    "burning": 141,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 61,
+    "dt": 0.125,
+    "area_ha": 99.12,
+    "burning": 139,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 42,
+    "dt": 0.0625,
+    "area_ha": 85.52,
+    "burning": 89,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 43,
+    "dt": 0.0625,
+    "area_ha": 87.52,
+    "burning": 143,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 44,
+    "dt": 0.0625,
+    "area_ha": 101.52,
+    "burning": 183,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 45,
+    "dt": 0.0625,
+    "area_ha": 91.56,
+    "burning": 102,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 46,
+    "dt": 0.0625,
+    "area_ha": 90.72,
+    "burning": 69,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 47,
+    "dt": 0.0625,
+    "area_ha": 86.64,
+    "burning": 64,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 48,
+    "dt": 0.0625,
+    "area_ha": 100.2,
+    "burning": 139,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 49,
+    "dt": 0.0625,
+    "area_ha": 89.08,
+    "burning": 141,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 50,
+    "dt": 0.0625,
+    "area_ha": 79.28,
+    "burning": 119,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 51,
+    "dt": 0.0625,
+    "area_ha": 99.12,
+    "burning": 107,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 52,
+    "dt": 0.0625,
+    "area_ha": 91,
+    "burning": 166,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 53,
+    "dt": 0.0625,
+    "area_ha": 83.76,
+    "burning": 295,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 54,
+    "dt": 0.0625,
+    "area_ha": 88.36,
+    "burning": 110,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 55,
+    "dt": 0.0625,
+    "area_ha": 81.8,
+    "burning": 96,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 56,
+    "dt": 0.0625,
+    "area_ha": 101.04,
+    "burning": 169,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 57,
+    "dt": 0.0625,
+    "area_ha": 94.76,
+    "burning": 165,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 58,
+    "dt": 0.0625,
+    "area_ha": 104.8,
+    "burning": 154,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 59,
+    "dt": 0.0625,
+    "area_ha": 98.64,
+    "burning": 233,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 60,
+    "dt": 0.0625,
+    "area_ha": 97.28,
+    "burning": 166,
+    "boundary": true
+  },
+  {
+    "preset": "valley",
+    "seed": 61,
+    "dt": 0.0625,
+    "area_ha": 97.52,
+    "burning": 176,
+    "boundary": true
+  }
+]

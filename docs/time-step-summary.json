@@ -1,0 +1,62 @@
+[
+  {
+    "preset": "forest",
+    "dt": 0.25,
+    "mean": 195.278,
+    "sd": 3.407,
+    "min": 188.88,
+    "max": 200.96,
+    "active": 20,
+    "boundary": 20
+  },
+  {
+    "preset": "forest",
+    "dt": 0.125,
+    "mean": 198.286,
+    "sd": 4.003,
+    "min": 190.56,
+    "max": 205.28,
+    "active": 20,
+    "boundary": 20
+  },
+  {
+    "preset": "forest",
+    "dt": 0.0625,
+    "mean": 190.238,
+    "sd": 44.87,
+    "min": 0.04,
+    "max": 204.4,
+    "active": 19,
+    "boundary": 19
+  },
+  {
+    "preset": "valley",
+    "dt": 0.25,
+    "mean": 92.622,
+    "sd": 10.233,
+    "min": 75.24,
+    "max": 115.76,
+    "active": 20,
+    "boundary": 20
+  },
+  {
+    "preset": "valley",
+    "dt": 0.125,
+    "mean": 91.952,
+    "sd": 8.532,
+    "min": 72.2,
+    "max": 107.52,
+    "active": 20,
+    "boundary": 20
+  },
+  {
+    "preset": "valley",
+    "dt": 0.0625,
+    "mean": 92.506,
+    "sd": 7.284,
+    "min": 79.28,
+    "max": 104.8,
+    "active": 20,
+    "boundary": 20
+  }
+]
