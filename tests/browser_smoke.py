@@ -65,6 +65,15 @@ with tempfile.TemporaryDirectory() as tmp:
             assert '0.09 ha reached' in page.locator('#sim-summary').inner_text()
             page.fill('#sim-horizon','20');page.locator('#sim-wetness').focus()
             assert page.locator('#sim-export').is_disabled()
+            # Explicitly synthetic research input, never copied into the real data directory.
+            fuel=bytes([1])*len(raw);fuel_path=root/'fixture.u8';fuel_path.write_bytes(fuel)
+            cfg={'fuel':{'file':'fixture.u8','sha256':hashlib.sha256(fuel).hexdigest(),'grid':d,'units':'class code','source':'SYNTHETIC TEST','vintage':'fixture','licence':'test'},'classes':{'1':{'model':'grass','type':'natural','curing':90,'source':'SYNTHETIC TEST'}},'weatherSource':'SYNTHETIC TEST','weatherVintage':'fixture','weather':[{'start':0,'wind':0,'from':270,'moisture':8}],'ignitions':[400+300*d['width']],'options':{'horizon':1}}
+            config_path=root/'fixture.json';config_path.write_text(json.dumps(cfg))
+            page.locator('#research-panel summary').click();page.locator('#research-config').set_input_files(config_path);page.locator('#research-fuel').set_input_files(fuel_path)
+            page.click('#research-run');page.wait_for_function("document.querySelector('#research-status').textContent.startsWith('Showing research arrival')")
+            assert not page.locator('#research-canvas').evaluate('e=>e.hidden');assert json.loads(page.locator('#research-summary').inner_text())['areaHa']==.09
+            page.click('#research-hide');assert page.locator('#research-canvas').evaluate('e=>e.hidden');page.click('#research-show');assert not page.locator('#research-canvas').evaluate('e=>e.hidden')
+            page.select_option('#research-layer','coverage');assert 'known input' in page.locator('#research-legend').inner_text()
             (a/'test.bin').write_bytes(bytes([220])*len(raw));page.click('#reload');page.wait_for_function("!document.querySelector('#reload').disabled && document.querySelector('#messages').innerText.includes('Checksum mismatch')")
             assert 'Unavailable' in page.locator('#stats').inner_text();assert not errors,errors
             browser.close()

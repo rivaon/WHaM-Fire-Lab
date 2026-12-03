@@ -18,3 +18,9 @@ test('unknown and outside selection are excluded from ensemble frequency',()=>{c
 test('invalid heat is rejected even for an ignition-only run',()=>a.throws(()=>S.simulate(g,lc,z,fuel,classes,w,[0],{horizon:1,heat:-1})));
 test('invalid observed class is rejected even outside mask',()=>a.throws(()=>S.metrics([0],[8],0,[0])));
 test('masked validation reports unknown instead of false negative',()=>{const r=S.metrics([0,Infinity],[1,1],1,[1,0]);a.equal(r.tp,1);a.equal(r.fn,0);a.equal(r.unknown,1)});
+
+// Independent rounded reference values: Vesta Mk 2 user's guide, Table F/R1,
+// low productivity young fuels, moisture effect 1.0. At MC=4, DF=10 the
+// exact equation gives a factor just below one; compare with table rounding.
+test('Vesta guide R1 reference cells',()=>{for(const [wind,expected] of [[10,.17],[25,2.17],[50,5.53]])a.ok(Math.abs(S.vestaHead(wind,4,10,7,.2,3).rate*.06-expected)<.015)});
+test('explicit grass moisture works without forest-only drought or common moisture',()=>{const r=S.simulate(g,lc,z,fuel,classes,[{start:0,wind:0,from:270,grassMoisture:8}],[0],{horizon:720});close(r.arrival[1],30/S.grassHead(0,8,90))});
