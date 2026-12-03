@@ -1,7 +1,7 @@
 """Offline browser integration test. All data are explicitly synthetic fixtures, not Canberra observations.
 Requires playwright and Chromium. Run from any directory: python tests/browser_smoke.py
 """
-import functools, hashlib, http.server, json, os, shutil, tempfile, threading
+import functools, hashlib, http.server, json, os, shutil, struct, tempfile, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
@@ -10,7 +10,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for folder in ('geospatial','data'): shutil.copytree(ROOT/folder,root/folder,ignore=shutil.ignore_patterns('*.bin','manifest.json','vegetation.json','suburbs.json','roads.json','water.json','buildings.json'))
     cat=json.loads((root/'data/phase2-manifest.json').read_text()); d=cat['domain']; a=root/'geospatial/assets';a.mkdir(exist_ok=True)
     raw=bytes([112])*(d['width']*d['height']); (a/'test.bin').write_bytes(raw)
-    manifest={'domain':d,'layers':{'landcover':{'file':'test.bin','sha256':hashlib.sha256(raw).hexdigest()}}}; (a/'manifest.json').write_text(json.dumps(manifest))
+    dem=struct.pack('<f',600.0)*(d['width']*d['height']);(a/'test-dem.bin').write_bytes(dem)
+    manifest={'domain':d,'layers':{'landcover':{'file':'test.bin','sha256':hashlib.sha256(raw).hexdigest()},'dem':{'file':'test-dem.bin','sha256':hashlib.sha256(dem).hexdigest()}}}; (a/'manifest.json').write_text(json.dumps(manifest))
     x,y,X,Y=d['bounds'];r=[[x,y],[x+12000,y],[x+12000,Y],[x,Y],[x,y]]
     for key in ('suburbs','water'):
         source=next(s for s in cat['vectors'] if s['id']==key)
@@ -31,8 +32,19 @@ with tempfile.TemporaryDirectory() as tmp:
             for px,py in [(0.1,0.1),(0.4,0.1),(0.4,0.4),(0.1,0.4)]:page.mouse.click(b['x']+b['width']*px,b['y']+b['height']*py)
             assert page.locator('#selection circle').count()==4
             page.click('#finish');assert 'Custom polygon' in page.locator('#selected').inner_text();assert '38.88 km²' in page.locator('#stats').inner_text()
+            page.fill('#sim-horizon','10');page.fill('#sim-wetness','0');page.fill('#sim-windSpeed','0')
+            page.click('#sim-place');page.locator('#map').scroll_into_view_if_needed();b=page.locator('#map').bounding_box()
+            page.mouse.click(b['x']+b['width']*.5,b['y']+b['height']*.5)
+            assert '1 ignition' in page.locator('#sim-count').inner_text()
+            page.click('#sim-place');page.click('#sim-run')
+            page.wait_for_function("document.querySelector('#sim-status').textContent.startsWith('Computed in')")
+            assert '0.45 ha reached' in page.locator('#sim-summary').inner_text()
+            page.evaluate("document.querySelector('#sim-time').value=0;document.querySelector('#sim-time').dispatchEvent(new Event('input'))")
+            assert '0.09 ha reached' in page.locator('#sim-summary').inner_text()
+            page.fill('#sim-horizon','20');page.locator('#sim-wetness').focus()
+            assert page.locator('#sim-export').is_disabled()
             (a/'test.bin').write_bytes(bytes([220])*len(raw));page.click('#reload');page.wait_for_function("!document.querySelector('#reload').disabled && document.querySelector('#messages').innerText.includes('Checksum mismatch')")
             assert 'Unavailable' in page.locator('#stats').inner_text();assert not errors,errors
             browser.close()
     finally:server.shutdown();server.server_close()
-print('Browser smoke: valid raster, suburb selection, invalid polygon rejection, corrupted asset rejection passed')
+print('Browser smoke: raster, polygon selection, simulated arrival, scenario invalidation and corrupted asset rejection passed')
