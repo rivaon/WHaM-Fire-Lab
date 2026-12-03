@@ -50,3 +50,7 @@ See `docs/MODEL.md`, `docs/VALIDATION.md` and the full per-run results in `docs/
 - Pruessner, G. & Jensen, H. J. (2002). Broken scaling in the forest-fire model. Physical Review E 65, 056707. https://doi.org/10.1103/PhysRevE.65.056707
 
 The supplied Drossel–Schwabl paper and the accessible Russo et al. paper were read for this implementation. Alexandridis et al. is related bibliographic context, not a claimed full-text reproduction. The later scaling qualification was checked against the authors' abstract. Paper PDFs are not redistributed in this repository.
+
+## Real-landscape fire experiment (development branch)
+
+See [Phase 3a model and limits](docs/PHASE3.md). The geospatial viewer now includes a deterministic, uncalibrated arrival-time baseline using prepared land cover and elevation. The original standalone experiment is unchanged.

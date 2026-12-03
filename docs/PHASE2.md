@@ -105,3 +105,5 @@ The viewer now uses an explicit SVG interaction surface and screen-to-map transf
 ## ArcGIS geometry query transport repair
 
 A user run retrieved road IDs successfully but received HTTP 404 on the first 500-ID GET request, consistent with a URL-length/proxy limitation. Geometry requests now use form-encoded POST (supported by the ArcGIS layer query API), start at up to 200 IDs, fall back to short GET requests if POST is rejected, split incomplete batches, and retry transient errors. Exact feature IDs and projected CRS are still checked before publishing a cache. The Python and live browser paths both use the new transport. Progress starts before the first batch. This is a targeted fix, not evidence of successful full-domain acquisition. See https://developers.arcgis.com/rest/services-reference/enterprise/query-feature-service-layer/ . Use a Conda Python with OpenSSL rather than macOS system Python if urllib3 warns about LibreSSL.
+
+Phase 3a adds a separate deterministic arrival-time experiment in the same viewer. See [PHASE3.md](PHASE3.md). Existing geography preparation remains unchanged.

@@ -1,0 +1,17 @@
+const test=require('node:test'),assert=require('node:assert/strict'),M=require('../geospatial/sim-core.js');
+const grid=(w=7,h=7,r=30)=>({width:w,height:h,resolution:r});
+const flat=g=>[new Uint8Array(g.width*g.height).fill(112),new Float32Array(g.width*g.height).fill(600)];
+const p={naturalRate:3,wetness:0,windSpeed:0,slopeGain:0,horizon:120};
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' != '+b);
+test('flat cardinal and diagonal travel times',()=>{const g=grid(),[lc,z]=flat(g),r=M.simulate(g,lc,z,[24],p);close(r.arrival[25],10);close(r.arrival[17],10);close(r.arrival[18],10*Math.SQRT2);close(r.arrival[26],20)});
+test('wind from west accelerates east versus west',()=>{const g=grid(),[lc,z]=flat(g),r=M.simulate(g,lc,z,[24],{...p,windSpeed:20,windFrom:270});assert.ok(r.arrival[25]<r.arrival[23])});
+test('upslope faster than equivalent downslope',()=>{const g=grid(),[lc,z]=flat(g);for(let i=0;i<z.length;i++)z[i]=600+3*(i%g.width);const r=M.simulate(g,lc,z,[24],{...p,slopeGain:3});assert.ok(r.arrival[25]<r.arrival[23])});
+test('wetness one stops propagation',()=>{const g=grid(),[lc,z]=flat(g),r=M.simulate(g,lc,z,[24],{...p,wetness:1});assert.equal(r.reached,1)});
+test('unknown and water wall blocks direct spread',()=>{const g=grid(),[lc,z]=flat(g);for(let y=0;y<g.height;y++)lc[y*g.width+3]=y===3?255:220;const r=M.simulate(g,lc,z,[22],p);assert.equal(r.arrival[26],Infinity);assert.equal(r.counts.unknown,1);assert.ok(Number.isFinite(r.unknownContactTime))});
+test('no diagonal corner cutting',()=>{const g=grid(2,2),[lc,z]=flat(g);lc[1]=lc[2]=220;assert.equal(M.simulate(g,lc,z,[0],p).arrival[3],Infinity)});
+test('missing DEM excludes ignition and spread',()=>{const g=grid(),[lc,z]=flat(g);z[24]=NaN;assert.throws(()=>M.simulate(g,lc,z,[24],p),/Ignition/);assert.equal(M.simulate(g,lc,z,[23],p).arrival[24],Infinity)});
+test('crop eligibility is opt in',()=>{const g=grid(2,1),[lc,z]=flat(g);lc[1]=111;assert.equal(M.simulate(g,lc,z,[0],p).arrival[1],Infinity);close(M.simulate(g,lc,z,[0],{...p,crops:true,cropRate:3}).arrival[1],10)});
+test('horizon, hectares and edge contact',()=>{const g=grid(),[lc,z]=flat(g),r=M.simulate(g,lc,z,[24],{...p,horizon:10});assert.equal(r.reached,5);close(M.summarize(r.arrival,10,30).hectares,.45);assert.equal(r.boundaryTime,Infinity);assert.equal(r.arrival[26],Infinity)});
+test('multi ignition and deterministic repeats',()=>{const g=grid(),[lc,z]=flat(g),a=M.simulate(g,lc,z,[0,48],p),b=M.simulate(g,lc,z,[48,0],p);assert.deepEqual(a.arrival,b.arrival);assert.equal(a.boundaryTime,0)});
+test('invalid inputs rejected',()=>{const g=grid(),[lc,z]=flat(g);assert.throws(()=>M.simulate(g,lc,z,[24],{wetness:2}));assert.throws(()=>M.simulate(g,lc,z.slice(1),[24],p));assert.throws(()=>M.simulate(g,lc,z,[],p))});
+test('physical distance scaling with cell size',()=>{for(const r of [10,30,60]){const g=grid(7,1,r),[lc,z]=flat(g),a=M.simulate(g,lc,z,[0],{...p,horizon:720});close(a.arrival[3],3*r/3)}});
