@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict');const {inside,stats}=require('../geospatial/core.js');
+const d={bounds:[0,0,60,60],resolution:30,width:2,height:2},r=[[0,0],[60,0],[60,60],[0,60]],h=[[0,0],[30,0],[30,30],[0,30]];
+test('polygon holes',()=>{assert.equal(inside(15,15,[r,h]),false);assert.equal(inside(45,15,[r,h]),true)});
+test('area and missing coverage',()=>{const s=stats(d,[r],Uint8Array.from([112,220,255,215]),Float32Array.from([10,20,NaN,40]));assert.equal(s.area,3600);assert.equal(s.valid,3);assert.equal(s.classes[220],1);assert.equal(s.min,10);assert.equal(s.max,40);assert.equal(s.nz,3)});
+test('absent rasters stay unknown',()=>{const s=stats(d,[r]);assert.equal(s.valid,0);assert.equal(s.min,null);assert.equal(s.meanSlope,null);assert.deepEqual(s.classes,{})});
+test('out of domain polygon',()=>assert.equal(stats(d,[[[70,70],[80,70],[80,80],[70,80]]]).area,0));
+test('hole reduces selected grid area',()=>assert.equal(stats(d,[r,h]).area,2700));
+const {simplePolygon}=require('../geospatial/core.js');
+test('polygon validation rejects bow ties and repeated vertices',()=>{assert.equal(simplePolygon([[0,0],[60,60],[0,60],[60,0]]),false);assert.equal(simplePolygon([[0,0],[0,0],[60,60]]),false);assert.equal(simplePolygon(r),true)});
+test('zero-area and nonfinite polygon invalid',()=>{assert.equal(simplePolygon([[0,0],[30,30],[60,60]]),false);assert.equal(simplePolygon([[0,0],[NaN,30],[60,60]]),false)});

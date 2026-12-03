@@ -1,0 +1,119 @@
+"""Prepare aligned real spatial inputs; no synthetic fallback."""
+import argparse, datetime, hashlib, json, sys
+from pathlib import Path
+import numpy as np
+import rasterio
+from rasterio.enums import Resampling
+from rasterio.transform import from_origin
+from rasterio.warp import reproject
+from rasterio.vrt import WarpedVRT
+import requests
+ROOT=Path(__file__).resolve().parents[1]
+CAT=json.loads((ROOT/'data/phase2-manifest.json').read_text())
+D=CAT['domain']; SHAPE=(D['height'],D['width']); TRANSFORM=from_origin(D['bounds'][0],D['bounds'][3],D['resolution'],D['resolution'])
+CODES=[111,112,124,215,216,220,255]
+def utc(): return datetime.datetime.now(datetime.timezone.utc).isoformat()
+def align(source,categorical):
+    dtype,nodata=('uint8',255) if categorical else ('float32',np.nan)
+    dest=np.full(SHAPE,nodata,dtype=dtype)
+    with rasterio.open(source) as src:
+        if src.crs is None: raise ValueError('Missing source CRS')
+        if categorical and src.dtypes[0]!='uint8': raise ValueError('Expected DEA Level 3 uint8')
+        if src.nodata is None and not categorical: raise ValueError('DEM must have explicit NoData metadata; define it from source documentation before ingestion')
+        # Read only the aligned study window from remote COGs. Respect source masks.
+        with WarpedVRT(src,crs=D['crs'],transform=TRANSFORM,width=D['width'],height=D['height'],
+                       dtype=dtype,src_nodata=src.nodata if src.nodata is not None else 255,
+                       nodata=nodata,resampling=Resampling.nearest if categorical else Resampling.bilinear) as vrt:
+            dest=vrt.read(1,masked=True).filled(nodata)
+        meta={'source':str(source),'source_crs':src.crs.to_string(),'source_resolution':list(src.res),'source_bounds':list(src.bounds),'source_nodata':str(src.nodata),'accessed_utc':utc(),'resampling':'nearest' if categorical else 'bilinear'}
+    if categorical and np.setdiff1d(np.unique(dest),CODES).size: raise ValueError('Unexpected DEA Level 3 classes')
+    if not categorical: dest[~np.isfinite(dest)]=np.nan
+    if not np.any(dest!=255 if categorical else np.isfinite(dest)): raise ValueError("No valid raster cells in study area; check source coverage")
+    return dest,meta
+
+def terrain(dem,spacing):
+    dx=(dem[1:-1,2:]-dem[1:-1,:-2])/(2*spacing)
+    dy=(dem[:-2,1:-1]-dem[2:,1:-1])/(2*spacing)
+    valid=np.isfinite(dem[1:-1,1:-1])&np.isfinite(dx)&np.isfinite(dy)
+    slope=np.full(dem.shape,np.nan,dtype='float32'); aspect=slope.copy()
+    slope[1:-1,1:-1]=np.where(valid,np.degrees(np.arctan(np.hypot(dx,dy))),np.nan)
+    aspect[1:-1,1:-1]=np.where(valid&(np.hypot(dx,dy)>0),(np.degrees(np.arctan2(-dx,-dy))+360)%360,np.nan)
+    return slope,aspect
+
+def write_layer(out,name,data,meta,layers):
+    raw=data.astype('u1' if name=='landcover' else '<f4').tobytes(order='C')
+    sha=hashlib.sha256(raw).hexdigest(); fn=name+'-'+sha[:16]+'.bin'
+    (out/fn).write_bytes(raw)
+    valid=data!=255 if name=='landcover' else np.isfinite(data)
+    layers[name]={**meta,'file':fn,'sha256':sha,'valid_cells':int(valid.sum()),'total_cells':int(data.size),'dtype':'uint8' if name=='landcover' else 'float32 little-endian'}
+
+def arc(session,url,params):
+    r=session.get(url,params=params,timeout=90); r.raise_for_status(); j=r.json()
+    if 'error' in j: raise RuntimeError(j['error'])
+    return j
+
+def existing_layers(out):
+    path=out/'manifest.json'
+    if not path.exists(): return {}
+    old=json.loads(path.read_text())
+    if any(old['domain'][k]!=D[k] for k in ('wkid','bounds','width','height','resolution')):
+        raise ValueError('Existing manifest grid mismatch; use a new output directory')
+    return old['layers'].copy()
+
+def dea_url(year):
+    product='ga_ls_landcover_class_cyear_3'
+    period=f'{year}--P1Y'
+    return f'https://data.dea.ga.gov.au/derivative/{product}/2-0-0/continental_mosaics/{period}/{product}_mosaic_{period}_level3.tif'
+
+def acquire(out,wanted):
+    with requests.Session() as session:
+        for s in CAT['vectors']:
+            if s['id'] not in wanted: continue
+            url=CAT['vector_base']+s['service']; m=arc(session,url,{'f':'json'}); q=url+'/query'
+            oid=m.get('objectIdField') or m.get('objectIdFieldName') or next(f['name'] for f in m['fields'] if f['type']=='esriFieldTypeOID')
+            ids=arc(session,q,{'f':'json','where':'1=1','geometry':','.join(map(str,D['bounds'])),'geometryType':'esriGeometryEnvelope','inSR':D['wkid'],'spatialRel':'esriSpatialRelIntersects','returnIdsOnly':'true'})['objectIds']
+            ids=ids or []; result=[]; batch=min(100,m.get('maxRecordCount',100))
+            for i in range(0,len(ids),batch):
+                chunk=ids[i:i+batch]; j=arc(session,q,{'f':'json','objectIds':','.join(map(str,chunk)),'outFields':','.join(filter(None,[oid,s['fields']])),'outSR':D['wkid'],'returnGeometry':'true'})
+                sr=j.get('spatialReference',{})
+                if D['wkid'] not in (sr.get('wkid'),sr.get('latestWkid')): raise ValueError('Unexpected output CRS')
+                if j.get('exceededTransferLimit') or len(j['features'])!=len(chunk): raise ValueError('Incomplete vector query')
+                if {f['attributes'][oid] for f in j['features']}!=set(chunk): raise ValueError('Unexpected or duplicate feature IDs')
+                result.extend(j['features'])
+                print(s['id'],min(i+batch,len(ids)),'/',len(ids),flush=True)
+            payload={'wkid':D['wkid'],'bounds':D['bounds'],'source':{**CAT['vector_common'],**s,'url':url},'accessed_utc':utc(),'features':result}
+            dest=out/(s['id']+'.json'); tmp=dest.with_suffix('.tmp'); tmp.write_text(json.dumps(payload,separators=(',',':'))); tmp.replace(dest)
+            print(s['id'],len(result),'features')
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--landcover',help='Local or remote DEA Level 3 GeoTIFF')
+    p.add_argument('--dea',type=int,metavar='YEAR',help='Stream DEA Level 3 continental COG for year')
+    p.add_argument('--landcover-year',type=int,default=2024)
+    p.add_argument('--dem',help='Local or remote numeric DEM GeoTIFF in metres')
+    p.add_argument('--dem-metadata',type=Path)
+    p.add_argument('--vectors',nargs='*',choices=[s['id'] for s in CAT['vectors']],default=[])
+    p.add_argument('--output',type=Path,default=ROOT/'geospatial/assets'); a=p.parse_args()
+    if a.dea is not None:
+        if a.landcover: p.error('Use either --dea or --landcover')
+        if not 1988<=a.dea<=2025: p.error('Choose a documented DEA year, 1988–2025')
+        a.landcover=dea_url(a.dea);a.landcover_year=a.dea
+    if not(a.landcover or a.dem or a.vectors): p.error('Specify input raster(s) or --vectors')
+    if a.dem and not a.dem_metadata: p.error('--dem-metadata required')
+    out=a.output;out.mkdir(parents=True,exist_ok=True);layers=existing_layers(out);changed=False
+    if a.vectors: acquire(out,a.vectors)
+    if a.landcover:
+        changed=True
+        lc,meta=align(a.landcover,True);write_layer(out,'landcover',lc,{**CAT['rasters']['landcover'],**meta,'year':a.landcover_year},layers)
+    if a.dem:
+        changed=True
+        sm=json.loads(a.dem_metadata.read_text())
+        for k in ['publisher','url','version','licence','vertical_datum','units']:
+            if not sm.get(k):p.error('DEM metadata missing '+k)
+        if sm['units']!='m':p.error('DEM units must be m')
+        dem,meta=align(a.dem,False);write_layer(out,'dem',dem,{**sm,**meta},layers)
+        for name,data in zip(['slope','aspect'],terrain(dem,D['resolution'])):write_layer(out,name,data,{'derived_from':'dem','units':'degrees','method':'central differences; edges unknown'},layers)
+    if changed:
+        tmp=out/'manifest.tmp';tmp.write_text(json.dumps({'schema':1,'domain':D,'created_utc':utc(),'layers':layers},indent=2));tmp.replace(out/'manifest.json')
+    print('Prepared',out)
+if __name__=='__main__':main()

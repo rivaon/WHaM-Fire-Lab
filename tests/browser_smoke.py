@@ -1,0 +1,34 @@
+"""Offline browser integration test. All data are explicitly synthetic fixtures, not Canberra observations.
+Requires playwright and Chromium. Run from any directory: python tests/browser_smoke.py
+"""
+import functools, hashlib, http.server, json, os, shutil, tempfile, threading
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    for folder in ('geospatial','data'): shutil.copytree(ROOT/folder,root/folder,ignore=shutil.ignore_patterns('*.bin','manifest.json','vegetation.json','suburbs.json','roads.json','water.json','buildings.json'))
+    cat=json.loads((root/'data/phase2-manifest.json').read_text()); d=cat['domain']; a=root/'geospatial/assets';a.mkdir(exist_ok=True)
+    raw=bytes([112])*(d['width']*d['height']); (a/'test.bin').write_bytes(raw)
+    manifest={'domain':d,'layers':{'landcover':{'file':'test.bin','sha256':hashlib.sha256(raw).hexdigest()}}}; (a/'manifest.json').write_text(json.dumps(manifest))
+    x,y,X,Y=d['bounds'];r=[[x,y],[x+12000,y],[x+12000,Y],[x,Y],[x,y]]
+    for key in ('suburbs','water'):
+        source=next(s for s in cat['vectors'] if s['id']==key)
+        features=[{'attributes':{'DIVISION_NAME':'TEST SUBURB'},'geometry':{'rings':[r]}}] if key=='suburbs' else []
+        (a/(key+'.json')).write_text(json.dumps({'wkid':7855,'bounds':d['bounds'],'source':source,'accessed_utc':'SYNTHETIC FIXTURE','features':features}))
+    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=tmp));threading.Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        with sync_playwright() as p:
+            browser=p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or shutil.which('chromium') or None,headless=True,args=['--no-sandbox'])
+            page=browser.new_page(viewport={'width':1200,'height':950}); errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
+            page.route('https://**/*',lambda route:route.abort())
+            page.goto(f'http://127.0.0.1:{server.server_port}/geospatial/');page.wait_for_function("document.querySelector('#reload') && !document.querySelector('#reload').disabled && document.querySelector('#stats').innerText.includes('100%')")
+            assert '432 km²' in page.locator('#stats').inner_text();page.select_option('#suburb','0');assert '216 km²' in page.locator('#stats').inner_text()
+            page.click('#draw'); b=page.locator('#map').bounding_box();
+            for px,py in [(0.2,0.2),(0.8,0.8),(0.2,0.8),(0.8,0.2)]:page.mouse.click(b['x']+b['width']*px,b['y']+b['height']*py)
+            page.click('#finish');assert 'Invalid polygon' in page.locator('#messages').inner_text();page.click('#reset');assert '432 km²' in page.locator('#stats').inner_text()
+            (a/'test.bin').write_bytes(bytes([220])*len(raw));page.click('#reload');page.wait_for_function("!document.querySelector('#reload').disabled && document.querySelector('#messages').innerText.includes('Checksum mismatch')")
+            assert 'Unavailable' in page.locator('#stats').inner_text();assert not errors,errors
+            browser.close()
+    finally:server.shutdown();server.server_close()
+print('Browser smoke: valid raster, suburb selection, invalid polygon rejection, corrupted asset rejection passed')

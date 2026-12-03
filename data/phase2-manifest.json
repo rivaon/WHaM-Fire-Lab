@@ -1,0 +1,124 @@
+{
+  "schema": 2,
+  "reviewed": "2026-12-03",
+  "domain": {
+    "crs": "EPSG:7855",
+    "wkid": 7855,
+    "bounds": [
+      674000,
+      6080000,
+      698000,
+      6098000
+    ],
+    "resolution": 30,
+    "width": 800,
+    "height": 600,
+    "corners_lonlat": [
+      [
+        148.912436645,
+        -35.245997618
+      ],
+      [
+        149.176061828,
+        -35.241542944
+      ],
+      [
+        149.18041383,
+        -35.403730605
+      ],
+      [
+        148.916262251,
+        -35.408211931
+      ]
+    ]
+  },
+  "vector_base": "https://services1.arcgis.com/E5n4f1VY84i0xSjy/ArcGIS/rest/services/",
+  "vectors": [
+    {
+      "id": "vegetation",
+      "label": "ACT vegetation communities",
+      "service": "ACTGOV_Vegetation_Map_2026/FeatureServer/0",
+      "fields": "vegCommunity,structure,formation,class,verificationStatus",
+      "type": "polygon",
+      "vintage": "2026 edition; underlying observations vary",
+      "resolution": "1:10,000",
+      "limitations": "ACT only; vegetation structure is not fuel load."
+    },
+    {
+      "id": "suburbs",
+      "label": "ACT suburb boundaries",
+      "service": "ACTGOV_DIVISIONS/FeatureServer/0",
+      "fields": "DIVISION_NAME",
+      "type": "polygon",
+      "vintage": "Live service",
+      "resolution": "Survey boundaries",
+      "limitations": "Current boundaries, not historical; ACT only."
+    },
+    {
+      "id": "water",
+      "label": "Managed urban water assets",
+      "service": "ACTGOV_Urban_Lakes_and_Pond_Assets/FeatureServer/1",
+      "fields": "ASSET_NAME,ASSET_SUB_TYPE",
+      "type": "polygon",
+      "vintage": "Live service",
+      "resolution": "Vector",
+      "limitations": "Managed assets only; not a complete permanent water mask. Includes wetlands and vegetated assets; not all polygons are open water."
+    },
+    {
+      "id": "roads",
+      "label": "Transport centrelines",
+      "service": "ACTGOV_ROAD_CENTRELINES/FeatureServer/0",
+      "fields": "",
+      "type": "line",
+      "vintage": "Live service",
+      "resolution": "Vector",
+      "limitations": "May include other transport modes; not road width or fire breaks. Service metadata identified; actual layer queries remain untested."
+    },
+    {
+      "id": "buildings",
+      "label": "Building footprints",
+      "service": "ACTGOV_BUILDING_FOOTPRINTS/FeatureServer/0",
+      "fields": "",
+      "type": "polygon",
+      "vintage": "2020-based identified dataset; confirm snapshot",
+      "resolution": "Vector",
+      "limitations": "Coverage and age vary; not structural vulnerability."
+    }
+  ],
+  "vector_common": {
+    "publisher": "ACT Government",
+    "licence": "Verify item-level reuse before redistribution",
+    "native_crs": "Read from service metadata; query output EPSG:7855",
+    "units": "metres in query output",
+    "coverage": "ACT; varies by service"
+  },
+  "rasters": {
+    "landcover": {
+      "publisher": "Geoscience Australia / Digital Earth Australia",
+      "url": "https://knowledge.dea.ga.gov.au/data/product/dea-land-cover-landsat/",
+      "version": "Collection 3, product 2.0.0, Level 3",
+      "year": 2024,
+      "licence": "CC BY 4.0",
+      "resolution": "30 m",
+      "units": "class code",
+      "nodata": 255,
+      "limitations": "Annual satellite-derived classification, not fuel. Confirm actual observation interval."
+    },
+    "dem": {
+      "publisher": "Geoscience Australia (candidate)",
+      "url": "https://knowledge.dea.ga.gov.au/data/external-data/ga-srtm-1-second-dem/",
+      "version": "SRTM 1 second DEM v1.0 candidate",
+      "resolution": "about 30 m candidate",
+      "units": "m",
+      "licence": "Confirm actual input terms",
+      "limitations": "Actual input metadata, vertical datum and vintage required."
+    }
+  },
+  "pending": {
+    "history": "https://www.data.act.gov.au/Justice-Safety-and-Emergency/2003_Bushfire_Data/sksx-b49e",
+    "population": "https://www.abs.gov.au/census/guide-census-data/mesh-block-counts/latest-release",
+    "weather": "https://www.bom.gov.au/climate/data/",
+    "management": "https://www.act.gov.au/open/bushfire-management-plans"
+  },
+  "status": "Catalogue only; no remote datasets downloaded in development environment."
+}
